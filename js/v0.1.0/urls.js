@@ -12,8 +12,8 @@ export const AIRFROG_EXTENSIONS = 'https://extensions.airfrog.org/';
 export const AIRFROG_RELEASES = 'https://github.com/piersfinlayson/airfrog-v2/releases/download/';
 /** The recovery page */
 export const RECOVERY = 'https://airfrog.org/recovery';
-/** airfrog-site's copy of the manifest key's public half, which verifies the manifests */
-export const MANIFEST_KEY_JS = 'https://airfrog.org/commissioning/manifest-key.js';
+/** The release keys and the Airfrog manifest's address */
+export const RELEASE_KEYS_JS = 'https://airfrog.org/commissioning/release-keys.js';
 /** The firmware manifest */
 export const FIRMWARE_MANIFEST = 'https://images.airfrog.org/firmware/manifest.json';
 /** A release of a model's firmware */
