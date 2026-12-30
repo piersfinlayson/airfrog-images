@@ -544,7 +544,7 @@ var HEADER_LEN = 48;
 var SET_PASSWORD_LEN = 48;
 var encoder = new TextEncoder();
 var decoder = new TextDecoder();
-var FieldReader = class {
+var FieldReader = class _FieldReader {
   constructor(bytes) {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -598,6 +598,13 @@ var FieldReader = class {
   rest() {
     return this.bytesOf(this.left());
   }
+  /** A 2-byte length, then that many bytes, which read reads. Bytes it doesn't read are skipped. */
+  sized(read) {
+    const r = new _FieldReader(this.bytesOf(this.u16()));
+    const out = read(r);
+    this.short ||= r.short;
+    return out;
+  }
   list(count, read) {
     const out = [];
     for (let i = 0; i < count && !this.short; i++) {
@@ -614,7 +621,7 @@ var FieldReader = class {
     return this.list(n / entryLen, read);
   }
 };
-var FieldWriter = class {
+var FieldWriter = class _FieldWriter {
   constructor() {
     this.parts = [];
   }
@@ -659,6 +666,14 @@ var FieldWriter = class {
   }
   raw(b) {
     this.parts.push(b ?? new Uint8Array(0));
+  }
+  /** A 2-byte length, then what write writes. */
+  sized(write) {
+    const w = new _FieldWriter();
+    write(w);
+    const b = w.bytes();
+    this.u16(b.length);
+    this.parts.push(b);
   }
   bytes() {
     const out = new Uint8Array(this.parts.reduce((n, p) => n + p.length, 0));
@@ -823,7 +838,10 @@ function readFwInfo(r) {
   f.wamr = r.bytesOf(3);
   r.bytesOf(1);
   f.sha256 = r.bytesOf(32);
-  f.commit = r.left() >= 2 ? r.text() : null;
+  f.commit = r.text();
+  f.factoryVersion = r.bytesOf(3);
+  f.factoryCommit = r.text();
+  f.bootloaderCommit = r.text();
   return f;
 }
 function decodeFwInfo(p) {
@@ -913,7 +931,7 @@ function decodeExtImage(p) {
 function readExtensions(r) {
   const f = {};
   f.count = r.u16();
-  f.entries = r.list(f.count, () => readExtensionEntry(r));
+  f.entries = r.list(f.count, () => r.sized(readExtensionEntry));
   return f;
 }
 function decodeExtensions(p) {
@@ -926,7 +944,7 @@ function readExtensionEntry(r) {
   f.flags = r.u16();
   f.wasmState = r.u16();
   f.wasmReason = r.u16();
-  f.header = readExtImage(r);
+  f.header = r.sized(readExtImage);
   return f;
 }
 function writeExtBegin(w, f) {
@@ -952,7 +970,7 @@ function encodeExtensionName(f) {
 function writeSetExtensions(w, f) {
   w.u16(f.count ?? (f.entries ?? []).length);
   for (const e of f.entries ?? []) {
-    writeSetExtensionsEntry(w, e);
+    w.sized((x) => writeSetExtensionsEntry(x, e));
   }
 }
 function encodeSetExtensions(f) {
@@ -1274,6 +1292,8 @@ var UPDATE = {
   NOT_CONNECTED: "Not connected to Airfrog.",
   TITLE: "Firmware",
   VERSION_ROW: "Version",
+  FACTORY_ROW: "Factory app",
+  BOOTLOADER_ROW: "Bootloader",
   /** LATEST_UNKNOWN's reason when the firmware manifest isn't valid. */
   INVALID_RELEASE_LIST: "Invalid firmware manifest.",
   UPDATE_TO: (version) => `Update to ${version}`,
@@ -3824,7 +3844,10 @@ function parseFwInfo(p) {
     bootloader: f.bootloader,
     wamr: f.wamr.join("."),
     sha256: hex2(f.sha256),
-    commit: f.commit ?? ""
+    commit: f.commit,
+    factoryVersion: f.factoryVersion.join("."),
+    factoryCommit: f.factoryCommit,
+    bootloaderCommit: f.bootloaderCommit
   };
 }
 function errorText(e) {
