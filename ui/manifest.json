@@ -1,13 +1,13 @@
 {
   "type": "ui",
   "version": 1,
-  "ui_version": "0.1.0",
+  "ui_version": "0.1.1",
   "min_home_page": 1,
-  "entry": "https://images.airfrog.org/ui/v0.1.0/ui.js",
+  "entry": "https://images.airfrog.org/ui/v0.1.1/ui.js",
   "files": {
-    "https://images.airfrog.org/ui/v0.1.0/ui.js": {
-      "size": 294070,
-      "sha256": "c41c3ac28e5e25a0efc03ee3e1c9da1749309ce54dbacfb431241eee70d0610a"
+    "https://images.airfrog.org/ui/v0.1.1/ui.js": {
+      "size": 295824,
+      "sha256": "446d140e7f2019865abd929eca033674747fd21d41f749339de9ece50ddcc605"
     }
   }
 }
